@@ -50,8 +50,26 @@ EXTRA_REDIRECTS = (
 	("pages/otoscope", "otoscope"),
 	("pages/dhul-hijjah-daily-giving", "dhul-hijjah-daily-giving"),
 	("products/chicago_lovesongs4gaza", "chicago-lovesongs4gaza"),
-	("products/event-admission", "all-products"),
-	("products/event-admission-restoring-care-sumud-screening", "all-products"),
+	# Created as real products on 2026-12-08 (WP #1441); old ticket URLs go to them.
+	("products/event-admission", "event-admission"),
+	("products/event-admission-restoring-care-sumud-screening", "event-admission-restoring-care-sumud-screening"),
+	# Shopify blog index URLs (2026-12-08 comparison, WP #1447). The index page
+	# reads ?blog=<slug>, so the old paths forward straight to it.
+	("blogs", "blog"),
+	("blogs/news", "blog?blog=news"),
+	("blogs/press-releases", "blog?blog=press-releases"),
+	("blogs/glia-podcasts", "blog?blog=glia-podcasts"),
+	("blogs/get-involved", "blog?blog=get-involved"),
+	("blogs/engage", "blog?blog=engage"),
+	("blogs/engagement-hub-opportunities-at-glia", "blog?blog=engagement-hub-opportunities-at-glia"),
+	# /blog/engage resolves to a 500 in the blog index; forward to the ?blog= form.
+	("blog/engage", "blog?blog=engage"),
+	# Shopify's search page had no ERPNext equivalent (WP #1446); the shop grid
+	# now reads ?q= as an alias of ?search=, so forward the query to it.
+	("search", "all-products"),
+	# The privacy policy page exists but is empty; Shopify's public legal text is
+	# the combined privacy/T&C page (WP #1432).
+	("privacy-policy", "privacy-policy-terms-conditions"),
 )
 STATUS = "301"
 
