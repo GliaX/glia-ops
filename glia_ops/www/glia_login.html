@@ -1,0 +1,108 @@
+{% extends "templates/web.html" %}
+
+{% block title %}{{ _("Sign in") }}{% endblock %}
+
+{% block page_content %}
+<div class="glia-login-page">
+	<div class="glia-container">
+		<div class="glia-login-card">
+			<h1>{{ _("Sign in") }}</h1>
+			<p class="glia-login-intro">{{ _("Glia staff, volunteers and partners sign in with their Glia directory account.") }}</p>
+
+			{% if ldap_enabled %}
+			<form id="glia-login-form" novalidate>
+				<div class="guest-field">
+					<label for="glia-login-usr">{{ _("Email or username") }}</label>
+					<input id="glia-login-usr" name="usr" type="text" required autocomplete="username" autofocus>
+				</div>
+				<div class="guest-field">
+					<label for="glia-login-pwd">{{ _("Password") }}</label>
+					<input id="glia-login-pwd" name="pwd" type="password" required autocomplete="current-password">
+				</div>
+				<div id="glia-login-error" class="guest-checkout-error" hidden></div>
+				<button type="submit" class="glia-btn guest-checkout-submit">{{ _("Sign in") }}</button>
+			</form>
+			<p class="glia-login-alt">
+				{{ _("Not a directory account?") }} <a href="/login">{{ _("Log in with email and password") }}</a>
+			</p>
+			{% else %}
+			<p class="glia-login-alt">{{ _("Directory sign-in is not configured.") }} <a href="/login">{{ _("Log in") }}</a></p>
+			{% endif %}
+		</div>
+	</div>
+</div>
+
+{% if ldap_enabled %}
+<script>
+(function () {
+  function ready(fn) { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", fn); else fn(); }
+
+  function token() {
+    if (!window.__gliaCsrf) {
+      window.__gliaCsrf = fetch("/api/method/glia_ops.api.csrf_token", { headers: { "Accept": "application/json" } })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { return j.message; });
+    }
+    return window.__gliaCsrf;
+  }
+
+  function messageFrom(body) {
+    try {
+      var msgs = JSON.parse(body._server_messages || "[]");
+      var first = msgs.length ? JSON.parse(msgs[0]) : null;
+      if (first && first.message) return first.message;
+    } catch (e) {}
+    return body.exception || body.exc_type || "";
+  }
+
+  ready(function () {
+    var form = document.getElementById("glia-login-form");
+    if (!form) return;
+    var errorBox = document.getElementById("glia-login-error");
+    var button = form.querySelector("button[type=submit]");
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      if (errorBox) { errorBox.hidden = true; errorBox.textContent = ""; }
+      var usr = (document.getElementById("glia-login-usr").value || "").trim();
+      var pwd = document.getElementById("glia-login-pwd").value || "";
+      if (!usr || !pwd) {
+        if (errorBox) { errorBox.hidden = false; errorBox.textContent = "Enter your username and password."; }
+        return;
+      }
+      if (button) { button.disabled = true; button.textContent = "Signing in…"; }
+      token().then(function (csrf) {
+        return fetch("/api/method/frappe.integrations.doctype.ldap_settings.ldap_settings.login", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Frappe-CSRF-Token": csrf, "Accept": "application/json" },
+          body: new URLSearchParams({ usr: usr, pwd: pwd })
+        });
+      }).then(function (r) {
+        return r.json().then(function (body) {
+          if (!r.ok) throw new Error(messageFrom(body) || "That sign-in did not work.");
+          var target = (body.home_page || "").trim();
+          var wanted = new URLSearchParams(location.search).get("redirect-to");
+          if (wanted && wanted.charAt(0) === "/" && wanted.charAt(1) !== "/") target = wanted;
+          window.location.href = target || "/app";
+        });
+      }).catch(function (error) {
+        if (button) { button.disabled = false; button.textContent = "Sign in"; }
+        if (errorBox) { errorBox.hidden = false; errorBox.textContent = error.message || "That sign-in did not work."; }
+      });
+    });
+  });
+})();
+</script>
+{% endif %}
+
+<style>
+  .glia-login-page { padding: 60px 0 90px; }
+  .glia-login-card {
+    max-width: 440px; margin: 0 auto; background: var(--glia-cream);
+    border: 1px solid var(--glia-line); padding: 34px;
+  }
+  .glia-login-card h1 { margin: 0 0 8px; font-size: clamp(28px, 3.4vw, 38px); }
+  .glia-login-intro { color: var(--glia-ink-3); font-size: 15px; margin: 0 0 24px; }
+  .glia-login-alt { margin: 18px 0 0; font-size: 14px; color: var(--glia-ink-3); }
+</style>
+{% endblock %}

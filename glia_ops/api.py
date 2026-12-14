@@ -53,3 +53,10 @@ def related_posts(route=None, blog=None, limit=4):
 		if len(out) >= limit:
 			break
 	return {"posts": out}
+
+@frappe.whitelist(allow_guest=True)
+def csrf_token():
+	"""CSRF token for guest pages that POST (the LDAP sign-in page)."""
+	from frappe.sessions import get_csrf_token
+
+	return get_csrf_token()
