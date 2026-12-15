@@ -39,7 +39,7 @@ bench --site asset.glia.org execute glia_ops.redirects.generate_redirects
 ## Install
 
 ```sh
-bench get-app https://github.com/GliaX/glia-ops --branch v0.1.0
+bench get-app https://github.com/GliaX/erpnext-glia-ops --branch v0.1.0
 bench --site <site> install-app glia_ops
 ```
 
